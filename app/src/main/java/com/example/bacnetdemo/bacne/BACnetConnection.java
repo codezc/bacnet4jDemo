@@ -75,7 +75,8 @@ public class BACnetConnection extends Observable implements Runnable {
                         }
                     } else {
                         try {
-                            Encodable presentValue = RequestUtils.readProperty(localDevice, remoteDevice, object.getObjectIdentifier(), object.getPropertyIdentifier(), null);
+                            // readProperty变更为getProperty， 使用getProperty方法，它不会检查ServicesSupported
+                            Encodable presentValue = RequestUtils.getProperty(localDevice, remoteDevice, object.getObjectIdentifier(), object.getPropertyIdentifier());
                             object.setValue(presentValue);
                             notifySuccess(object);
                         } catch (Exception e) {

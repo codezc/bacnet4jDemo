@@ -1,6 +1,5 @@
 package com.example.bacnetdemo
 
-import android.annotation.SuppressLint
 import android.os.Bundle
 import android.util.Log
 import android.widget.EditText
@@ -46,7 +45,8 @@ class MainActivity : ComponentActivity() {
                             "   ---> typeId ${objectItem.typeId}\n" +
                             "   ---> instanceNumber ${objectItem.instanceNumber}\n" +
                             "   ---> isUninitialized ${objectItem.isUninitialized}\n" +
-                            "   ---> objectType ${objectItem.objectType}"
+                            "   ---> objectType ${objectItem.objectType}\n" +
+                            "   ---> objectType.typeId ${objectItem.objectType.typeId}\n"
                 )
             }
         }
@@ -54,28 +54,48 @@ class MainActivity : ComponentActivity() {
 
             val remoteDeviceId = edtRemoteDeviceId.text?.toString()?.toIntOrNull() ?: 1001
 
-            // 获取对象列表并读取第一个 analog-input 对象的 presentValue
-            val objectList = BACnetManager.getInstance().getObjectList(remoteDeviceId)
-            val firstAnalogInput = objectList.find { it.objectType == ObjectType.analogInput }
+            // // 获取对象列表并读取第一个 analog-input 对象的 presentValue
+            // val objectList = BACnetManager.getInstance().getObjectList(remoteDeviceId)
+            // val firstAnalogInput = objectList.find { it.objectType == ObjectType.analogInput }
+            //
+            // if (firstAnalogInput != null) {
+            //     Log.i(TAG, "正在读取对象: ${firstAnalogInput.objectType}, 实例号: ${firstAnalogInput.instanceNumber}")
+            //     BACnetManager.getInstance().read(remoteDeviceId, firstAnalogInput, PropertyIdentifier.presentValue, object : BACnetDataListener {
+            //         override fun onSuccess(baCnetDataObject: BACnetDataObject?) {
+            //             if (baCnetDataObject != null && baCnetDataObject.value != null) {
+            //                 Log.i(TAG, "读取成功 - remoteDeviceId: ${remoteDeviceId}, 对象: ${firstAnalogInput.objectType}, 实例号: ${firstAnalogInput.instanceNumber}, 值: ${baCnetDataObject.value}")
+            //             } else {
+            //                 Log.i(TAG, "读取成功但值为空")
+            //             }
+            //         }
+            //
+            //         override fun onFail(message: String?) {
+            //             Log.e(TAG, "读取失败: $message")
+            //         }
+            //     })
+            // } else {
+            //     Log.e(TAG, "未找到 analog-input 对象")
+            // }
 
-            if (firstAnalogInput != null) {
-                Log.i(TAG, "正在读取对象: ${firstAnalogInput.objectType}, 实例号: ${firstAnalogInput.instanceNumber}")
-                BACnetManager.getInstance().read(remoteDeviceId, firstAnalogInput, PropertyIdentifier.presentValue, object : BACnetDataListener {
-                    override fun onSuccess(baCnetDataObject: BACnetDataObject?) {
-                        if (baCnetDataObject != null && baCnetDataObject.value != null) {
-                            Log.i(TAG, "读取成功 - remoteDeviceId: ${remoteDeviceId}, 对象: ${firstAnalogInput.objectType}, 实例号: ${firstAnalogInput.instanceNumber}, 值: ${baCnetDataObject.value}")
-                        } else {
-                            Log.i(TAG, "读取成功但值为空")
-                        }
+            val instanceNumber = 2 // 替换为实际的对象实例号
+            val objectIdentifier = ObjectIdentifier(ObjectType.analogInput, instanceNumber) // ObjectType   模拟量输入0
+            val propertyIdentifier = PropertyIdentifier.presentValue // 属性标识符（描述）
+            BACnetManager.getInstance().read(remoteDeviceId, objectIdentifier, propertyIdentifier, object : BACnetDataListener {
+                override fun onSuccess(baCnetDataObject: BACnetDataObject?) {
+                    if (baCnetDataObject != null && baCnetDataObject.value != null) {
+                        Log.i(
+                            TAG,
+                            "读取成功 - remoteDeviceId: ${remoteDeviceId}, 对象: ${objectIdentifier.objectType}, 实例号: ${objectIdentifier.instanceNumber}, 值: ${baCnetDataObject.value}"
+                        )
+                    } else {
+                        Log.i(TAG, "读取成功但值为空")
                     }
+                }
 
-                    override fun onFail(message: String?) {
-                        Log.e(TAG, "读取失败: $message")
-                    }
-                })
-            } else {
-                Log.e(TAG, "未找到 analog-input 对象")
-            }
+                override fun onFail(message: String?) {
+                    Log.e(TAG, "读取失败: $message")
+                }
+            })
         }
         tvWriteStatus.setOnClickListener {
 
