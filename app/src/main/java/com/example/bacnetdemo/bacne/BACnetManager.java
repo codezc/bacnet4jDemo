@@ -39,23 +39,39 @@ public class BACnetManager {
         baCnetCommunication = getBACnetCommunication(devId);
     }
 
+    /**
+     * 获取或创建BACnet通信连接
+     * 实现连接池管理，支持连接复用和失败连接清理
+     *
+     * @param devId 本地设备ID，用于标识BACnet设备
+     * @return BACnetCommunication实例，已初始化的通信对象
+     */
     private BACnetCommunication getBACnetCommunication(int devId) {
+        // 遍历现有连接池，查找匹配的连接
         Iterator<BACnetCommunication> iterator = communicationObjects.iterator();
         BACnetCommunication baCnetCommunication;
         while (iterator.hasNext()) {
             baCnetCommunication = iterator.next();
             if (baCnetCommunication.getDevId() == devId) {
+                // 检查连接状态
                 if (baCnetCommunication.isInitSuccess()) {
+                    // 如果连接正常，直接复用
                     return baCnetCommunication;
                 } else {
+                    // 如果连接失败，从池中移除
                     iterator.remove();
                     break;
                 }
             }
         }
+        // 如果没有找到匹配连接或现有连接失败，创建新连接
         baCnetCommunication = new BACnetCommunication(devId, 47808);
         communicationObjects.add(baCnetCommunication);
         return baCnetCommunication;
+    }
+
+    public BACnetConnection getBACnetConnection(){
+        return baCnetCommunication.getBACnetConnection();
     }
 
     public List<ObjectIdentifier> getObjectList(int remoteDeviceId){

@@ -51,4 +51,26 @@
         android:text="写入状态"
         android:textColor="@color/white" />
 
+    <TextView
+        android:id="@+id/tv_startRemoteDeviceDiscovery"
+        android:layout_width="match_parent"
+        android:layout_height="45dp"
+        android:layout_gravity="center"
+        android:layout_marginTop="20dp"
+        android:background="#008000"
+        android:gravity="center"
+        android:text="发现设备"
+        android:textColor="@color/white" />
+
+    <TextView
+        android:id="@+id/tvEventHandler"
+        android:layout_width="match_parent"
+        android:layout_height="45dp"
+        android:layout_gravity="center"
+        android:layout_marginTop="20dp"
+        android:background="#008000"
+        android:gravity="center"
+        android:text="监听所有 BACnet 消息"
+        android:textColor="@color/white" />
+
 </LinearLayout>

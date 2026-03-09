@@ -62,6 +62,10 @@ public class BACnetCommunication implements Observer {
         return baCnetConnection.getObjectList(remoteDeviceId);
     }
 
+    public BACnetConnection getBACnetConnection() {
+        return baCnetConnection;
+    }
+
     @Override
     public void update(Observable observable, Object data) {
         if (data instanceof Boolean) {

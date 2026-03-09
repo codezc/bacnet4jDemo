@@ -8,10 +8,30 @@ import androidx.activity.ComponentActivity
 import com.example.bacnetdemo.bacne.BACnetDataListener
 import com.example.bacnetdemo.bacne.BACnetDataObject
 import com.example.bacnetdemo.bacne.BACnetManager
+import com.serotonin.bacnet4j.LocalDevice.CacheUpdate
+import com.serotonin.bacnet4j.RemoteDevice
+import com.serotonin.bacnet4j.RemoteObject
+import com.serotonin.bacnet4j.event.DeviceEventListener
+import com.serotonin.bacnet4j.obj.BACnetObject
+import com.serotonin.bacnet4j.service.Service
+import com.serotonin.bacnet4j.type.constructed.Address
+import com.serotonin.bacnet4j.type.constructed.Choice
+import com.serotonin.bacnet4j.type.constructed.DateTime
+import com.serotonin.bacnet4j.type.constructed.PropertyValue
+import com.serotonin.bacnet4j.type.constructed.SequenceOf
+import com.serotonin.bacnet4j.type.constructed.TimeStamp
+import com.serotonin.bacnet4j.type.enumerated.EventState
+import com.serotonin.bacnet4j.type.enumerated.EventType
+import com.serotonin.bacnet4j.type.enumerated.MessagePriority
+import com.serotonin.bacnet4j.type.enumerated.NotifyType
 import com.serotonin.bacnet4j.type.enumerated.ObjectType
 import com.serotonin.bacnet4j.type.enumerated.PropertyIdentifier
+import com.serotonin.bacnet4j.type.notificationParameters.NotificationParameters
+import com.serotonin.bacnet4j.type.primitive.Boolean
+import com.serotonin.bacnet4j.type.primitive.CharacterString
 import com.serotonin.bacnet4j.type.primitive.ObjectIdentifier
 import com.serotonin.bacnet4j.type.primitive.Real
+import com.serotonin.bacnet4j.type.primitive.UnsignedInteger
 
 class MainActivity : ComponentActivity() {
 
@@ -21,6 +41,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var tvGetObjectList: TextView
     private lateinit var tvReadStatus: TextView
     private lateinit var tvWriteStatus: TextView
+    private lateinit var tvStartRemoteDeviceDiscovery: TextView
+    private lateinit var tvEventHandler: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,6 +55,8 @@ class MainActivity : ComponentActivity() {
         tvGetObjectList = findViewById<TextView>(R.id.tv_get_object_list)
         tvReadStatus = findViewById<TextView>(R.id.tv_read_status)
         tvWriteStatus = findViewById<TextView>(R.id.tv_write_status)
+        tvStartRemoteDeviceDiscovery = findViewById<TextView>(R.id.tv_startRemoteDeviceDiscovery)
+        tvEventHandler = findViewById<TextView>(R.id.tvEventHandler)
 
         tvGetObjectList.setOnClickListener {
             val remoteDeviceId = edtRemoteDeviceId.text?.toString()?.toIntOrNull() ?: 1001
@@ -98,7 +122,6 @@ class MainActivity : ComponentActivity() {
             })
         }
         tvWriteStatus.setOnClickListener {
-
             val remoteDeviceId = edtRemoteDeviceId.text?.toString()?.toIntOrNull() ?: 1001
 
             // 获取对象列表并写入第一个 analog-input 对象的 presentValue
@@ -119,6 +142,118 @@ class MainActivity : ComponentActivity() {
             } else {
                 Log.e(TAG, "未找到 analog-input 对象")
             }
+        }
+        tvStartRemoteDeviceDiscovery.setOnClickListener {
+            try {
+                // 获取本地设备并启动远程设备发现
+                val localDevice = BACnetManager.getInstance().getBACnetConnection()?.localDevice
+                if (localDevice == null) {
+                    Log.e(TAG, "本地设备未初始化")
+                    return@setOnClickListener
+                }
+
+                // 启动远程设备发现
+                localDevice.startRemoteDeviceDiscovery(CacheUpdate.ALWAYS) { remoteDevice ->
+                    // 发现到远程设备时的回调
+                    Log.i(TAG, "发现远程设备: 实例号=${remoteDevice.getInstanceNumber()}, 地址=${remoteDevice.getAddress()}")
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "启动设备发现失败: ${e.message}")
+            }
+        }
+        initEventHandler()
+    }
+
+    private fun initEventHandler() {
+        try {
+            // 获取本地设备并启动远程设备发现
+            BACnetManager.getInstance().baCnetConnection?.localDevice?.eventHandler?.addListener(object : DeviceEventListener {
+                override fun listenerException(e: Throwable?) {
+                    Log.e(TAG, "事件处理异常: ${e?.message}")
+                }
+
+                override fun iAmReceived(d: RemoteDevice?) {
+                    Log.i(TAG, "收到 I-Am 消息: ${d?.instanceNumber}, ${d?.address}")
+                }
+
+                override fun allowPropertyWrite(
+                    from: Address?,
+                    obj: BACnetObject?,
+                    pv: PropertyValue?
+                ): kotlin.Boolean {
+                    Log.i(TAG, "允许属性写入: ${pv?.propertyIdentifier}, ${pv?.propertyArrayIndex}")
+                    return true
+                }
+
+                override fun propertyWritten(
+                    from: Address?,
+                    obj: BACnetObject?,
+                    pv: PropertyValue?
+                ) {
+                    Log.i(TAG, "属性写入: from ${from}, ${pv?.propertyIdentifier}, ${pv?.propertyArrayIndex}")
+                }
+
+                override fun iHaveReceived(d: RemoteDevice?, o: RemoteObject?) {
+                    Log.i(TAG, "收到 I-Have 消息: ${d?.getInstanceNumber()}, ${o?.objectIdentifier}")
+                }
+
+                override fun covNotificationReceived(
+                    subscriberProcessIdentifier: UnsignedInteger?,
+                    initiatingDeviceIdentifier: ObjectIdentifier?,
+                    monitoredObjectIdentifier: ObjectIdentifier?,
+                    timeRemaining: UnsignedInteger?,
+                    listOfValues: SequenceOf<PropertyValue?>?
+                ) {
+                    Log.i(
+                        TAG,
+                        "COV 通知: ${subscriberProcessIdentifier}, ${initiatingDeviceIdentifier}, ${monitoredObjectIdentifier}, ${timeRemaining}, ${listOfValues}"
+                    )
+                }
+
+                override fun eventNotificationReceived(
+                    processIdentifier: UnsignedInteger?,
+                    initiatingDeviceIdentifier: ObjectIdentifier?,
+                    eventObjectIdentifier: ObjectIdentifier?,
+                    timeStamp: TimeStamp?,
+                    notificationClass: UnsignedInteger?,
+                    priority: UnsignedInteger?,
+                    eventType: EventType?,
+                    messageText: CharacterString?,
+                    notifyType: NotifyType?,
+                    ackRequired: Boolean?,
+                    fromState: EventState?,
+                    toState: EventState?,
+                    eventValues: NotificationParameters?
+                ) {
+                    Log.i(
+                        TAG,
+                        "事件通知: ${processIdentifier}, ${initiatingDeviceIdentifier}, ${eventObjectIdentifier}, ${timeStamp}, ${notificationClass}, ${priority}, ${eventType}, ${messageText}, ${notifyType}, ${ackRequired}, ${fromState}, ${toState}, ${eventValues}"
+                    )
+                }
+
+                override fun textMessageReceived(
+                    textMessageSourceDevice: ObjectIdentifier?,
+                    messageClass: Choice?,
+                    messagePriority: MessagePriority?,
+                    message: CharacterString?
+                ) {
+                    Log.i(TAG, "文本消息: ${textMessageSourceDevice}, ${messageClass}, ${messagePriority}, ${message}")
+                }
+
+                override fun synchronizeTime(
+                    from: Address?,
+                    dateTime: DateTime?,
+                    utc: kotlin.Boolean
+                ) {
+                    Log.i(TAG, "同步时间: ${from}, ${dateTime}, ${utc}")
+                }
+
+                override fun requestReceived(from: Address?, service: Service?) {
+                    Log.i(TAG, "收到请求: ${from}, ${service}")
+                }
+            })
+        } catch (e: Exception) {
+            Log.e(TAG, "启动设备发现失败: ${e.message}")
         }
     }
 

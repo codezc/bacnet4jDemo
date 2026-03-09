@@ -95,10 +95,16 @@ public class BACnetConnection extends Observable implements Runnable {
         setInitSuccess(false);
     }
 
-    private RemoteDevice findDevice(int id) {
+    /**
+     * 返回给定实例编号的远程设备，使用默认超时时间。如果未找到缓存的实例，则会使用查找器尝试查找。如果仍然找不到，则会抛出超时异常。
+     *
+     * @param instanceNumber
+     * @return RemoteDevice 找到的远程设备实例，或null如果未找到
+     */
+    private RemoteDevice findDevice(int instanceNumber) {
         if (localDevice != null) {
             try {
-                RemoteDevice rd = localDevice.getRemoteDeviceBlocking(id);
+                RemoteDevice rd = localDevice.getRemoteDeviceBlocking(instanceNumber);
                 if (rd != null) {
                     return rd;
                 }
@@ -157,6 +163,14 @@ public class BACnetConnection extends Observable implements Runnable {
             localDevice.terminate();
         }
         localDevice = null;
+    }
+
+    public LocalDevice getLocalDevice() {
+        if (isInitSuccess == true) {
+            return localDevice;
+        } else {
+            return null;
+        }
     }
 
     public List<ObjectIdentifier> getObjectList(int remoteDeviceId) {
