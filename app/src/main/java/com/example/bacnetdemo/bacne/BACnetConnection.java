@@ -101,7 +101,7 @@ public class BACnetConnection extends Observable implements Runnable {
      * @param instanceNumber
      * @return RemoteDevice 找到的远程设备实例，或null如果未找到
      */
-    private RemoteDevice findDevice(int instanceNumber) {
+    public RemoteDevice findDevice(int instanceNumber) {
         if (localDevice != null) {
             try {
                 RemoteDevice rd = localDevice.getRemoteDeviceBlocking(instanceNumber);

@@ -37,6 +37,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "bacnet4jDemo2"
+rootProject.name = "bacnet4jDemo"
 include(":app")
  

@@ -26,12 +26,15 @@ import com.serotonin.bacnet4j.type.enumerated.MessagePriority
 import com.serotonin.bacnet4j.type.enumerated.NotifyType
 import com.serotonin.bacnet4j.type.enumerated.ObjectType
 import com.serotonin.bacnet4j.type.enumerated.PropertyIdentifier
+import com.serotonin.bacnet4j.type.error.ErrorClassAndCode
 import com.serotonin.bacnet4j.type.notificationParameters.NotificationParameters
 import com.serotonin.bacnet4j.type.primitive.Boolean
 import com.serotonin.bacnet4j.type.primitive.CharacterString
 import com.serotonin.bacnet4j.type.primitive.ObjectIdentifier
 import com.serotonin.bacnet4j.type.primitive.Real
 import com.serotonin.bacnet4j.type.primitive.UnsignedInteger
+import com.serotonin.bacnet4j.util.PropertyValues
+import com.serotonin.bacnet4j.util.RequestUtils
 
 class MainActivity : ComponentActivity() {
 
@@ -43,6 +46,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var tvWriteStatus: TextView
     private lateinit var tvStartRemoteDeviceDiscovery: TextView
     private lateinit var tvEventHandler: TextView
+    private lateinit var tvReadAllStatus: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,7 +61,7 @@ class MainActivity : ComponentActivity() {
         tvWriteStatus = findViewById<TextView>(R.id.tv_write_status)
         tvStartRemoteDeviceDiscovery = findViewById<TextView>(R.id.tv_startRemoteDeviceDiscovery)
         tvEventHandler = findViewById<TextView>(R.id.tvEventHandler)
-
+        tvReadAllStatus = findViewById<TextView>(R.id.tvReadAllStatus)
         tvGetObjectList.setOnClickListener {
             val remoteDeviceId = edtRemoteDeviceId.text?.toString()?.toIntOrNull() ?: 1001
 
@@ -73,6 +77,54 @@ class MainActivity : ComponentActivity() {
                             "   ---> objectType.typeId ${objectItem.objectType.typeId}\n"
                 )
             }
+        }
+        tvReadAllStatus.setOnClickListener {
+
+            val remoteDeviceId = edtRemoteDeviceId.text?.toString()?.toIntOrNull() ?: 1001
+            val localDevice = BACnetManager.getInstance().baCnetConnection?.localDevice
+            val remoteDevice = BACnetManager.getInstance().baCnetConnection.findDevice(remoteDeviceId)
+            val oids = listOf(
+                ObjectIdentifier(ObjectType.analogInput, 0),
+                ObjectIdentifier(ObjectType.analogInput, 1),
+                ObjectIdentifier(ObjectType.analogInput, 2)
+            )
+            val values: PropertyValues = RequestUtils.readOidPresentValues(
+                localDevice,
+                remoteDevice,
+                oids,
+                null
+            )
+            values?.let {
+                // for (index in oids.indices){
+                //     val value0 = values.get(oids[index], PropertyIdentifier.presentValue)
+                //     // Log.i(TAG, "remoteDeviceId：${remoteDeviceId} value --->${(value0 as CharacterString).toString()} \n")
+                //     Log.i(TAG, "remoteDeviceId：${remoteDeviceId} value --->${value0} \n")
+                // }
+
+                for (oid in oids) {
+
+                    val value = values.getNoErrorCheck(oid, PropertyIdentifier.presentValue)
+                    if (value is ErrorClassAndCode) {
+                        Log.i(TAG, "ErrorClassAndCode $oid = $value")
+                        continue
+                    }
+                    if (value != null) {
+                        Log.i(TAG, "$oid = $value")
+                    } else {
+                        Log.w(TAG, "$oid 读取失败")
+                    }
+                }
+            }
+
+            // for (propertyValue in values) {
+            //     propertyValue.getValue(oids)
+            //     Log.i(TAG, "remoteDeviceId：${remoteDeviceId} propertyValue ---> \n" +
+            //             "   ---> propertyIdentifier ${propertyValue.propertyIdentifier}\n" +
+            //             "   ---> instanceNumber ${propertyValue.objectIdentifier.instanceNumber}\n" +
+            //             "   ---> objectType ${propertyValue.objectIdentifier.objectType}\n"
+            //     )
+            // }
+
         }
         tvReadStatus.setOnClickListener {
 

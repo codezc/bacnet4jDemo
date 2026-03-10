@@ -4,7 +4,7 @@
 
 ## 项目概述
 
-这是一个使用 `bacnet4j` 库实现 BACnet 协议通信的 Android 应用 (`bacnet4jDemo2`)。该应用提供简单的 UI 与 BACnet 设备交互，支持获取对象列表、读取属性值和写入属性值等操作。
+这是一个使用 `bacnet4j` 库实现 BACnet 协议通信的 Android 应用 (`bacnet4jDemo`)。该应用提供简单的 UI 与 BACnet 设备交互，支持获取对象列表、读取属性值和写入属性值等操作。
 
 ## 构建命令
 
